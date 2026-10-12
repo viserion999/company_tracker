@@ -85,6 +85,7 @@ class CalendarMirror:
                 continue  # "Not Interested" ticked: its events are removed below
             company = plain(props[title_col]) or "Company"
             role, link, ctc = get(props, "role"), get(props, "link"), get(props, "ctc")
+            ppt_link = get(props, "ppt_link")
             for field, (prefix, dur, dflt) in KINDS.items():
                 span = when_of(field, get(props, field), tz)
                 if not span or span[1] < now - timedelta(days=DONE_KEEP_DAYS):
@@ -98,6 +99,7 @@ class CalendarMirror:
                     "description": "\n".join(x for x in [
                         f"Registration closes {start:%d %b}, {_clock(start)}. Register any time before then.\n"
                         if deadline else "",
+                        f"Join PPT: {ppt_link}\n" if field == "ppt_date" and ppt_link else "",
                         f"Role: {role}" if role else "", f"CTC: {ctc}" if ctc else "",
                         f"Registration link: {link}" if link else "", f"Notion: {page.get('url', '')}",
                     ] if x),
@@ -108,6 +110,8 @@ class CalendarMirror:
                                   ([{"method": "email", "minutes": self.reminders[0]}]
                                    if self.email_reminder else [])},
                 }
+                if field == "ppt_date":
+                    body["location"] = ppt_link or ""  # shows as a tap-to-join link in Google Calendar
                 if done:
                     body["colorId"] = DONE_COLOR
                 out[f"{self.ns}{page['id']}:{field}"] = (body, done)

@@ -99,7 +99,7 @@ class NotionSync:
     def upsert(self, p: Placement, dry_run=False) -> str:
         values = {
             "role": p.role, "ctc": p.ctc, "eligibility": p.eligibility, "location": p.location,
-            "link": p.link, "deadline": p.deadline, "test_date": p.test_date,
+            "link": p.link, "ppt_link": p.ppt_link, "deadline": p.deadline, "test_date": p.test_date,
             "interview_date": p.interview_date, "ppt_date": p.ppt_date, "email_date": p.email_date,
             "cgpa": p.cgpa, "for_mtech": p.for_mtech, "type": p.opp_type,
             "latest_update": f"{p.email_date:%d %b} · {p.update_type}: {p.extra.get('summary') or p.subject}"
@@ -161,6 +161,9 @@ class NotionSync:
         if p.link:
             blocks.append({"type": "bulleted_list_item", "bulleted_list_item": {
                 "rich_text": [rt("Link: ", True), rt(p.link, link=p.link)]}})
+        if p.ppt_link:
+            blocks.append({"type": "bulleted_list_item", "bulleted_list_item": {
+                "rich_text": [rt("PPT link: ", True), rt(p.ppt_link, link=p.ppt_link)]}})
         blocks.append({"type": "paragraph", "paragraph": {"rich_text": [
             {**rt(f"From mail: {p.subject}"), "annotations": {"italic": True, "color": "gray"}}]}})
         self._req("PATCH", f"/blocks/{pid}/children", json={"children": blocks[:90]})

@@ -73,6 +73,7 @@ notion:
     type: Type                 # select: Internship / Full Time / ... (only existing options are used)
     location: Location
     link: Registration Link
+    ppt_link: PPT Link     # meeting link for the pre-placement talk (also on the PPT calendar event)
     deadline: Registration Deadline
     test_date: Test Date
     ppt_date: PPT Date

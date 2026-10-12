@@ -60,6 +60,7 @@ class Placement:
     eligibility: Optional[str] = None
     location: Optional[str] = None
     link: Optional[str] = None
+    ppt_link: Optional[str] = None  # meeting link to join the pre-placement talk
     deadline: Optional[datetime] = None
     test_date: Optional[datetime] = None
     interview_date: Optional[datetime] = None
@@ -143,8 +144,20 @@ def _clean_company(v: str) -> str:
 URL_RE = re.compile(r"https?://[^\s<>\")\]]+")
 
 
+MEETING_HOSTS = ("teams.microsoft.com", "teams.live.com", "zoom.us", "meet.google.com", "webex.com")
+
+
+def _is_meeting(url: str) -> bool:
+    return any(h in url.lower() for h in MEETING_HOSTS)
+
+
+def _meeting_link(body: str) -> Optional[str]:
+    return next((u.rstrip(".,;") for u in URL_RE.findall(body) if _is_meeting(u)), None)
+
+
 def _link(body: str) -> Optional[str]:
-    urls = [u.rstrip(".,;") for u in URL_RE.findall(body)]
+    """Registration / application link (never a meeting link)."""
+    urls = [u.rstrip(".,;") for u in URL_RE.findall(body) if not _is_meeting(u)]
     if not urls:
         return None
     pri = ["forms.gle", "docs.google.com/forms", "forms.office.com", "register",
@@ -288,6 +301,8 @@ def extract(subject: str, body: str, sender: str, received: datetime,
     p.test_date = _date_after_kw(body, TEST_KW, received, (10, 0))
     p.interview_date = _date_after_kw(body, INTERVIEW_KW, received, (10, 0))
     p.ppt_date = _date_after_kw(body, PPT_KW, received, (10, 0))
+    if re.search(PPT_KW, body, re.I):
+        p.ppt_link = _meeting_link(body)
     sel = _field(body, [r"selection process", r"recruitment process", r"process"], 300)
     if p.location:
         p.details.append(f"Job Location: {p.location}")

@@ -35,7 +35,8 @@ FIELDS = {
     "mtech_eligible": ("boolean", "true if M.Tech students are eligible, false if the mail clearly limits it to other programs, null if unclear"),
     "opportunity_type": ("string", "one of: {types}"),
     "location": ("string", "job location"),
-    "link": ("string", "the registration / application / test link, full URL"),
+    "link": ("string", "the registration / application / test link, full URL — not a meeting link for a talk"),
+    "ppt_link": ("string", "the online meeting link to join the pre-placement talk (Teams / Zoom / Google Meet), full URL"),
     "registration_deadline": ("string", "last date+time to register, format YYYY-MM-DDTHH:MM in IST"),
     "test_date": ("string", "online test / assessment date+time, YYYY-MM-DDTHH:MM"),
     "ppt_date": ("string", "pre-placement talk (PPT) date+time, YYYY-MM-DDTHH:MM"),
@@ -215,6 +216,8 @@ class AIReader:
             setattr(p, k, _s(data.get(k)))
         link = _s(data.get("link"))
         p.link = link if link and link.startswith("http") and link in body else None  # no invented links
+        ppt_link = _s(data.get("ppt_link"))
+        p.ppt_link = ppt_link if ppt_link and ppt_link.startswith("http") and ppt_link in body else None
         p.deadline = _dt(data.get("registration_deadline"))
         p.test_date = _dt(data.get("test_date"), (10, 0))
         p.interview_date = _dt(data.get("interview_date"), (10, 0))

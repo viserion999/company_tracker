@@ -19,6 +19,7 @@ FIELDS = {
     "type": (("select", "multi_select"), ["type", "opportunity type", "category", "job type"]),
     "location": (TEXT, ["location", "place", "city", "posting"]),
     "link": (("url", "rich_text"), ["registration link", "apply link", "link", "url", "form", "portal"]),
+    "ppt_link": (("url", "rich_text"), ["ppt link", "meeting link", "talk link", "join link"]),
     "deadline": (("date",), ["registration deadline", "deadline", "last date", "register by", "registration",
                              "apply by", "due"]),
     "test_date": (("date",), ["test", "oa", "assessment", "exam", "aptitude", "coding round"]),

@@ -73,6 +73,7 @@ def read_mail(msg, cfg, ai: AIReader, notion=None):
             log.info("AI: not a placement mail, skipped: %s", msg["subject"][:80])
             return None
         p.link = p.link or rules.link
+        p.ppt_link = p.ppt_link or rules.ppt_link
         p.extra["via"] = "ai"
         return p
     except Exception as e:
