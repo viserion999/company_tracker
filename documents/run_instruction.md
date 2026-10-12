@@ -1,5 +1,8 @@
 # Running the Placement Tracker
 
+> **Now hosted on GitHub Actions** (see [hosting.md](hosting.md)); the laptop service below is turned off.
+> This page is for running it on the laptop again, plus things that apply either way (updating the secret, manual edits).
+
 All commands are run from the project folder:
 
 ```
@@ -21,18 +24,18 @@ You don't need to start it by hand.
 |---|---|
 | Is it running? | `systemctl --user status placement-tracker` |
 | Watch the log live | `tail -f tracker.log` |
-| Restart it (after editing `config.yaml` or the code) | `systemctl --user restart placement-tracker` |
+| Restart it (after editing `secrets/config.yaml` or the code) | `systemctl --user restart placement-tracker` |
 | Stop it until the next boot | `systemctl --user stop placement-tracker` |
 | Start it again | `systemctl --user start placement-tracker` |
 | Turn off starting at boot | `systemctl --user disable --now placement-tracker` |
-| Turn starting at boot back on | `systemctl --user enable --now ~/Desktop/git_folders/placement-tracker/placement-tracker.service` |
+| Turn starting at boot back on | `systemctl --user enable --now ~/Desktop/git_folders/placement-tracker/deploy/placement-tracker.service` |
 | Crash messages, if any | `journalctl --user -u placement-tracker -n 50` |
 
-**Run only one copy at a time.** Two copies can add duplicate notes to Notion pages. Before running it by hand (`python3 -m tracker.main`, a `--backfill`, or `./start.sh`), stop the service. Start it again afterwards.
+**Run only one copy at a time.** Two copies can add duplicate notes to Notion pages. Before running it by hand (`python3 -m tracker.main` or a `--backfill`), stop the service. Start it again afterwards.
 
 ## How often it checks
 
-| What | How often | Setting in `config.yaml` |
+| What | How often | Setting in `secrets/config.yaml` |
 |---|---|---|
 | Gmail (new `from:iiit.ac.in` mail) | every 60 seconds | `poll_seconds` |
 | Calendar follows Notion | every 5 minutes, and right after a new mail is written | `calendar_mirror_seconds` |
@@ -56,7 +59,7 @@ systemctl --user start placement-tracker
 |---|---|
 | `python3 -m tracker.main --dry-run --backfill 14` | Shows what would be written to Notion and Calendar. Writes nothing. |
 | `python3 -m tracker.main --test samples/*.txt` | Runs the mail reader on the sample mails. Needs no accounts. |
-| `python3 -m tracker.main --setup-notion` | Re-matches Notion columns into `config.yaml`, e.g. after adding a column. |
+| `python3 -m tracker.main --setup-notion` | Re-matches Notion columns into `secrets/config.yaml`, e.g. after adding a column. |
 
 ## Accounts
 
@@ -68,11 +71,11 @@ systemctl --user start placement-tracker
 
 **Signing in again.** Do this if you see a Google sign-in error, or after you revoke access or change your Google password:
 
-1. Delete the token files: `rm token_*.json`
+1. Delete the token files: `rm secrets/token_*.json`
 2. Stop the service (`systemctl --user stop placement-tracker`), then run `python3 -m tracker.main` in a terminal.
 3. Sign in to 156 first, then 151. Press Ctrl+C, then `systemctl --user start placement-tracker`.
 
-**Adding another calendar account.** Add it under `google: calendars:` in `config.yaml`. Then stop the service, run `python3 -m tracker.main` in a terminal, and sign in to the new account when the browser opens. Press Ctrl+C, then start the service again.
+**Adding another calendar account.** Add it under `google: calendars:` in `secrets/config.yaml`. Then stop the service, run `python3 -m tracker.main` in a terminal, and sign in to the new account when the browser opens. Press Ctrl+C, then start the service again.
 
 ## Updating things by hand
 
@@ -84,25 +87,25 @@ systemctl --user start placement-tracker
 ## Updating the GitHub secret (TRACKER_SECRETS)
 
 The tracker on GitHub gets its settings and sign-ins from one repository secret, `TRACKER_SECRETS`. Update it whenever any of these change on the laptop:
-- `config.yaml`, for example a new column mapping, Gmail query, calendar or key;
-- `credentials.json`;
-- `token_*.json`, for example after signing in again or adding a calendar account.
+- `secrets/config.yaml`, for example a new column mapping, Gmail query, calendar or key;
+- `secrets/credentials.json`;
+- `secrets/token_*.json`, for example after signing in again or adding a calendar account.
 
 **1. Build the secret file** in the project folder:
 
 ```bash
-tar czf - config.yaml credentials.json token_*.json | base64 -w0 > github_secret.txt
-chmod 600 github_secret.txt
+(cd secrets && tar czf - config.yaml credentials.json token_*.json) | base64 -w0 > secrets/github_secret.txt
+chmod 600 secrets/github_secret.txt
 ```
 
-- `tar czf - …` packs the secret files into one compressed archive (`.tar.gz`) and sends it to the next command.
+- `(cd secrets && tar czf - …)` packs the secret files in `secrets/` into one compressed archive (`.tar.gz`) and sends it to the next command.
 - `base64 -w0` turns the archive into a single line of text, because a GitHub secret must be text.
-- `> github_secret.txt` saves that line, and `chmod 600` makes the file readable only by you.
+- `> secrets/github_secret.txt` saves that line, and `chmod 600` makes the file readable only by you.
 
 **2. Check what's inside** (optional). This lists the files without unpacking them:
 
 ```bash
-base64 -d < github_secret.txt | tar tzv
+base64 -d < secrets/github_secret.txt | tar tzv
 ```
 
 **3. Paste it into GitHub.** Go to the repo → **Settings → Secrets and variables → Actions → TRACKER_SECRETS → Update secret**. Paste the **whole** single line and save.
@@ -110,7 +113,7 @@ base64 -d < github_secret.txt | tar tzv
 **4. Delete the local file:**
 
 ```bash
-rm github_secret.txt
+rm secrets/github_secret.txt
 ```
 
 **5. Test it** (optional): **Actions → tracker → Run workflow**, then check the run's log.
@@ -118,11 +121,13 @@ rm github_secret.txt
 **How GitHub uses it.** The workflow's "Unpack secrets" step reverses step 1 before the tracker runs:
 
 ```bash
-echo "$TRACKER_SECRETS" | base64 -d | tar xz
+mkdir -p secrets
+echo "$TRACKER_SECRETS" | base64 -d | tar xz -C secrets
 ```
 
-**base64 is not encryption.** Anyone with `github_secret.txt` can decode it and get the Notion token, Gemini keys and Google sign-in tokens. It is in `.gitignore`, so it is never committed. Delete it after pasting. On GitHub the secret is stored encrypted and hidden in logs.
+**base64 is not encryption.** Anyone with `secrets/github_secret.txt` can decode it and get the Notion token, Gemini keys and Google sign-in tokens. It is in `.gitignore`, so it is never committed. Delete it after pasting. On GitHub the secret is stored encrypted and hidden in logs.
 
 ## Files to keep private (never share or commit)
 
-`config.yaml`, `credentials.json`, `token_*.json`, `state.db`, `github_secret.txt`
+Everything in `secrets/` (`config.yaml`, `credentials.json`, `token_*.json`, `github_secret.txt`), and `state.db`.
+The whole `secrets/` folder is in `.gitignore`, except the template `secrets/config.example.yaml`.

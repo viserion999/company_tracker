@@ -31,6 +31,7 @@ from .ai import AIReader
 from .parser import extract, is_placement, placement_score
 
 HERE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+SECRETS = os.path.join(HERE, "secrets")  # config.yaml, credentials.json, token_*.json (git-ignored)
 log = logging.getLogger("tracker")
 
 
@@ -48,7 +49,7 @@ def setup_logging():
 
 def load_config(path):
     if not os.path.exists(path):
-        raise SystemExit(f"{path} not found. Copy config.example.yaml to config.yaml and fill it in.")
+        raise SystemExit(f"{path} not found. Copy secrets/config.example.yaml to secrets/config.yaml and fill it in.")
     with open(path) as f:
         return yaml.safe_load(f)
 
@@ -109,7 +110,7 @@ def run_test(files, cfg):
 
 def main():
     ap = argparse.ArgumentParser(description="Placement mail tracker")
-    ap.add_argument("--config", default=os.path.join(HERE, "config.yaml"))
+    ap.add_argument("--config", default=os.path.join(SECRETS, "config.yaml"))
     ap.add_argument("--once", action="store_true")
     ap.add_argument("--dry-run", action="store_true")
     ap.add_argument("--backfill", type=int, default=0, help="days of older mail to process on this run")
@@ -137,7 +138,7 @@ def main():
         raise SystemExit("Fill in notion.token and notion.database_id in config.yaml first.")
     state = State(os.path.join(HERE, "state.db"))
     g = cfg["google"]
-    gmail_creds, cal_accounts = get_all(g, HERE)
+    gmail_creds, cal_accounts = get_all(g, SECRETS)
     gmail = GmailSource(gmail_creds, g.get("gmail_query", ""))
     notion = NotionSync(cfg["notion"], state)
     mirrors = [CalendarMirror(creds, g, cfg["notion"].get("columns", {}), state, label, acct)

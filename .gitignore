@@ -1,8 +1,13 @@
+# everything private lives in secrets/ (config, Google client, sign-in tokens, github_secret.txt)
+secrets/*
+!secrets/config.example.yaml
+# same files, if one ever ends up at the top level by mistake
 config.yaml
 credentials.json
 token*.json
+github_secret.txt
+# runtime files
 state.db
 tracker.log*
 .venv/
 __pycache__/
-github_secret.txt

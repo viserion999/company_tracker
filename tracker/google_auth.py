@@ -33,7 +33,7 @@ def get_credentials(client_secret_path: str, token_path: str, scopes=SCOPES, who
         if os.environ.get("CI"):  # GitHub Actions has no browser to sign in with
             raise SystemExit(
                 f"Google sign-in missing or expired ({os.path.basename(token_path)}). Sign in on the laptop "
-                "(python -m tracker.main), then update the TRACKER_SECRETS secret (see hosting.md).")
+                "(python -m tracker.main), then update the TRACKER_SECRETS secret (see documents/run_instruction.md).")
         if not os.path.exists(client_secret_path):
             raise SystemExit(
                 f"Missing {client_secret_path}. Download the OAuth client JSON from "
@@ -52,6 +52,7 @@ def _slug(s: str) -> str:
 
 
 def get_all(cfg: dict, here: str):
+    """here: the folder holding credentials.json and the token_*.json files (secrets/)."""
     """Returns (gmail_creds, [(label, calendar_creds, calendar_cfg), ...]).
 
     google.calendars: a list of calendar accounts, each signed in once (token_calendar_<label>.json).

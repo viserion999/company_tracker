@@ -3,7 +3,7 @@
 This project was built in a claude.ai chat on 12 Oct 2026. Read this before changing anything.
 
 ## What it does
-A local Python app (runs on the user's laptop, polls every 60 s):
+A Python app, hosted on GitHub Actions (runs once an hour; see Status). It can also run on the laptop, polling every 60 s:
 Gmail (college Outlook mail forwarded to the mail account; query `label:from-iiith-mail`, the label its Gmail filter puts on all @iiit.ac.in / @*.iiit.ac.in mail, archived out of the inbox)
 → local keyword filter (`tracker/parser.py`, offline)
 → AI reads the mail (`tracker/ai.py`; replies are split with `parser.split_reply` so the newest message overrides quoted history; Gemini free tier, several API keys rotate on 429/invalid; or Ollama local/cloud; rule-based fallback)
@@ -24,24 +24,36 @@ Registration Deadline, OA Date, PPT Date, Interview Date (date), Updated Date (l
 Registration Link (url, mapped as `link`, shown in calendar events), Stage (select, mapped as `stage`), Not Interested (checkbox, mapped as `skip_calendar`, only the user sets it); these three were added on 12 Oct 2026.
 PPT Link (url, mapped as `ppt_link`, added 13 Oct 2026): meeting link for the PPT; shown as the PPT event's location and description. The registration `link` never takes a meeting link.
 
+## Repo layout
+- `tracker/` code · `samples/` test mails · `.github/workflows/tracker.yml` the hosted run
+- `documents/` all docs: `hosting.md` (how it runs now), `run_instruction.md`, `limitations.md`, `setup.md` (original setup guide)
+- `secrets/` git-ignored except `config.example.yaml`: `config.yaml`, `credentials.json`, `token_*.json`, `github_secret.txt`.
+  The code reads config and Google files from here (`main.SECRETS`); the workflow unpacks `TRACKER_SECRETS` into it.
+- `deploy/placement-tracker.service` laptop systemd service (currently disabled)
+- `state.db` / `tracker.log` are created at the top level when running locally (git-ignored)
+
 ## Commands
 ```
 python -m tracker.main --test samples/*.txt        # parser/AI on sample mails, no accounts needed
 python -m tracker.main --setup-notion              # auto-match Notion columns into config.yaml
 python -m tracker.main --dry-run --backfill 14     # show what would be written
 python -m tracker.main                             # run forever
-systemctl --user {status|restart|stop|start} placement-tracker   # installed service (placement-tracker.service)
+systemctl --user {status|restart|stop|start} placement-tracker   # laptop service (deploy/placement-tracker.service)
+(cd secrets && tar czf - config.yaml credentials.json token_*.json) | base64 -w0 > secrets/github_secret.txt   # new TRACKER_SECRETS value
 ```
-The tracker runs as a systemd **user** service with linger enabled (starts at boot). Stop it before any manual run so
-two copies never run at once.
+The laptop service (systemd user service, linger enabled) is **disabled** while GitHub Actions runs the tracker.
+Never run two copies at once; a local run uses a local `state.db` that is not GitHub's memory (`state` branch).
 
 ## Status
 - Everything is tested with mocked Gmail/Notion/Gemini/Calendar (including a copy of the real Notion schema).
-- 12 Oct 2026: all accounts connected (Notion token, 3 Gemini keys, Google OAuth app in production, both sign-ins done). `--dry-run --backfill 14` works against the real accounts. Not yet run for real (writing).
+- 12 Oct 2026: all accounts connected (Notion token, 3 Gemini keys, Google OAuth app in production, both sign-ins done) and running for real.
+- Calendar events go to the "Placement Companies" calendar in 151 (shared with the user's friend), not 151's primary.
+- Gmail query is `label:from-iiith-mail` (a Gmail filter in 156 labels and archives all IIITH mail).
 - Hosting: live on GitHub Actions since 12 Oct 2026 (`.github/workflows/tracker.yml`, private repo
   github.com/viserion999/company_tracker). Secrets come from the `TRACKER_SECRETS` secret (base64 tar.gz of config.yaml,
   credentials.json, token_*.json); memory `state.db` lives on the `state` branch (one commit, force-pushed each run).
   GitHub's cron schedule never fired for this repo, so the workflow is `workflow_dispatch` only and is started
   hourly by the user's Google Apps Script time trigger ("tracker trigger", GH_TOKEN in script properties).
-  The user has no card, so no cloud VM. The user's other repos also use Actions; private-repo minutes are shared. Only one copy may run: laptop service off while Actions is on (see hosting.md).
-- Secrets live in config.yaml, credentials.json and token*.json; never commit them (see .gitignore).
+  The user has no card, so no cloud VM. The user's other repos also use Actions; private-repo minutes are shared. Only one copy may run: laptop service off while Actions is on (see documents/hosting.md).
+- Secrets live in `secrets/` (config.yaml, credentials.json, token_*.json); never commit them (see .gitignore).
+  After changing any of them, the user must rebuild `secrets/github_secret.txt` and update TRACKER_SECRETS on GitHub.

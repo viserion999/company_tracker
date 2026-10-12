@@ -28,7 +28,7 @@
 
 8. **Google sign-in.**
    - The Google Cloud app is in production, so the sign-in doesn't expire every 7 days.
-   - If you revoke access or change your Google password, delete `token_*.json` and sign in again. See `run_instruction.md`.
+   - If you revoke access or change your Google password, delete `secrets/token_*.json` and sign in again. See [run_instruction.md](run_instruction.md).
    - Google shows a "Google hasn't verified this app" warning at sign-in. This is expected for a personal app.
 
 9. **Python 3.10.**

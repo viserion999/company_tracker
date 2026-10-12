@@ -12,15 +12,15 @@ Repo: <https://github.com/viserion999/company_tracker> (private).
   4. runs `python -m tracker.main --once`, which checks mail and updates Notion, Calendar and Stage once;
   5. saves `state.db` back to the `state` branch. That branch holds a single commit, overwritten after each run.
 - Cost: about 1 minute per run, roughly 720 minutes a month. The free plan for private repos includes 2,000.
-- Secrets are never in the code. `config.yaml`, `credentials.json`, `token_*.json`, `state.db` and `github_secret.txt` are in `.gitignore`.
+- Secrets are never in the code. Everything in `secrets/` (except the template `config.example.yaml`) and `state.db` are in `.gitignore`. On GitHub the secret is unpacked into `secrets/` at the start of each run.
 
 ## One-time setup
 
 1. **Add the secret.**
    - In the repo, open **Settings → Secrets and variables → Actions → New repository secret**.
    - Name: `TRACKER_SECRETS`
-   - Value: the whole content of `github_secret.txt` from the project folder. It's one long line; copy all of it.
-   - After saving it, delete the local file: `rm github_secret.txt`
+   - Value: the whole content of `secrets/github_secret.txt`. It's one long line; copy all of it.
+   - After saving it, delete the local file: `rm secrets/github_secret.txt`
 2. **Push the code and the memory** from the project folder:
    ```
    git push -u origin main state
@@ -36,9 +36,9 @@ Repo: <https://github.com/viserion999/company_tracker> (private).
 
 - **See what it did:** open the repo's **Actions** tab. Each hourly run has its log.
 - **Run it now** instead of waiting for the next hour: **Actions → tracker → Run workflow**.
-- **Change a setting** in `config.yaml`: edit it on the laptop, rebuild the secret, and replace `TRACKER_SECRETS` with the new value:
+- **Change a setting** in `secrets/config.yaml`: edit it on the laptop, rebuild the secret, and replace `TRACKER_SECRETS` with the new value:
   ```
-  tar czf - config.yaml credentials.json token_*.json | base64 -w0 > github_secret.txt
+  (cd secrets && tar czf - config.yaml credentials.json token_*.json) | base64 -w0 > secrets/github_secret.txt
   ```
 - **Change the code:** commit and `git push`. The next run uses the new code.
 - **Pause it:** in Apps Script, delete the hourly trigger (⏰ Triggers). Add it again to resume. Don't disable the workflow on GitHub instead: the trigger would then fail every hour, and Google would email you each time.
@@ -48,9 +48,9 @@ Repo: <https://github.com/viserion999/company_tracker> (private).
 | Message in the log | What to do |
 |---|---|
 | `Add the TRACKER_SECRETS repository secret` | Do setup step 1. |
-| `Google sign-in missing or expired` | On the laptop, delete `token_*.json` and run `python3 -m tracker.main`. Sign in to 156, then 151, then press Ctrl+C. Rebuild the secret (see "Change a setting") and update `TRACKER_SECRETS`. |
+| `Google sign-in missing or expired` | On the laptop, delete `secrets/token_*.json` and run `python3 -m tracker.main`. Sign in to 156, then 151, then press Ctrl+C. Rebuild the secret (see "Change a setting") and update `TRACKER_SECRETS`. |
 | `Couldn't reach the state branch` | A temporary GitHub problem. The run stopped on purpose so it wouldn't create duplicates. The next run normally works. |
-| `Notion … 401` | The Notion token changed or was removed. Put the new token in `config.yaml` and rebuild the secret. |
+| `Notion … 401` | The Notion token changed or was removed. Put the new token in `secrets/config.yaml` and rebuild the secret. |
 
 GitHub emails you when a run fails. Google emails you if the Apps Script trigger itself fails, for example when the GitHub token has expired.
 
@@ -61,7 +61,7 @@ GitHub emails you when a run fails. Google emails you if the Apps Script trigger
    ```
    git fetch origin state && git show origin/state:state.db > state.db
    ```
-3. Turn the laptop service back on: `systemctl --user enable --now ~/Desktop/git_folders/placement-tracker/placement-tracker.service`
+3. Turn the laptop service back on: `systemctl --user enable --now ~/Desktop/git_folders/placement-tracker/deploy/placement-tracker.service`
 
 ## The hourly trigger (Google Apps Script)
 

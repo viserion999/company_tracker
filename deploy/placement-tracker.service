@@ -1,6 +1,6 @@
 # systemd user service: runs the tracker in the background, from boot, and restarts it if it stops.
-# Installed with:  systemctl --user enable --now ~/Desktop/git_folders/placement-tracker/placement-tracker.service
-# (see run_instruction.md)
+# Installed with:  systemctl --user enable --now ~/Desktop/git_folders/placement-tracker/deploy/placement-tracker.service
+# (see documents/run_instruction.md). Currently OFF: the tracker runs on GitHub Actions instead.
 [Unit]
 Description=Placement Tracker (Gmail -> Notion -> Google Calendar)
 After=network-online.target

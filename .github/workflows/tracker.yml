@@ -1,7 +1,7 @@
-# Runs the tracker on GitHub (laptop can be off). See hosting.md.
+# Runs the tracker on GitHub (laptop can be off). See documents/hosting.md.
 # Started every hour by a Google Apps Script trigger (GitHub's own cron schedule was unreliable for this repo),
 # or by hand with "Run workflow" in the Actions tab.
-#   secrets.TRACKER_SECRETS : base64 tar.gz of config.yaml, credentials.json, token_*.json
+#   secrets.TRACKER_SECRETS : base64 tar.gz of config.yaml, credentials.json, token_*.json -> unpacked into secrets/
 #   branch "state"          : the tracker's memory (state.db), one commit, overwritten after every run
 name: tracker
 
@@ -37,9 +37,10 @@ jobs:
           TRACKER_SECRETS: ${{ secrets.TRACKER_SECRETS }}
         run: |
           if [ -z "$TRACKER_SECRETS" ]; then
-            echo "::error::Add the TRACKER_SECRETS repository secret (see hosting.md)"; exit 1
+            echo "::error::Add the TRACKER_SECRETS repository secret (see documents/hosting.md)"; exit 1
           fi
-          echo "$TRACKER_SECRETS" | base64 -d | tar xz
+          mkdir -p secrets
+          echo "$TRACKER_SECRETS" | base64 -d | tar xz -C secrets
 
       - name: Restore memory (state.db)
         # Without its memory the tracker would re-add notes and duplicate calendar events,
