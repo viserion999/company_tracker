@@ -5,7 +5,7 @@ name: tracker
 
 on:
   schedule:
-    - cron: "37 * * * *"  # every hour at :37 (away from the busy top of the hour; GitHub may still start late)
+    - cron: "*/5 * * * *" # TESTING: every 5 min (GitHub minimum). Change back to "37 * * * *" after testing!
   workflow_dispatch:      # "Run workflow" button in the Actions tab
 
 concurrency:
