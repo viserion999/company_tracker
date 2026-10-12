@@ -37,8 +37,10 @@ two copies never run at once.
 ## Status
 - Everything is tested with mocked Gmail/Notion/Gemini/Calendar (including a copy of the real Notion schema).
 - 12 Oct 2026: all accounts connected (Notion token, 3 Gemini keys, Google OAuth app in production, both sign-ins done). `--dry-run --backfill 14` works against the real accounts. Not yet run for real (writing).
-- Hosting: live on GitHub Actions since 12 Oct 2026 (first run succeeded), hourly (`.github/workflows/tracker.yml`, private repo
+- Hosting: live on GitHub Actions since 12 Oct 2026 (`.github/workflows/tracker.yml`, private repo
   github.com/viserion999/company_tracker). Secrets come from the `TRACKER_SECRETS` secret (base64 tar.gz of config.yaml,
   credentials.json, token_*.json); memory `state.db` lives on the `state` branch (one commit, force-pushed each run).
-  The user has no card, so no cloud VM. Only one copy may run: laptop service off while Actions is on (see hosting.md).
+  GitHub's cron schedule never fired for this repo, so the workflow is `workflow_dispatch` only and is started
+  hourly by the user's Google Apps Script time trigger ("tracker trigger", GH_TOKEN in script properties).
+  The user has no card, so no cloud VM. The user's other repos also use Actions; private-repo minutes are shared. Only one copy may run: laptop service off while Actions is on (see hosting.md).
 - Secrets live in config.yaml, credentials.json and token*.json; never commit them (see .gitignore).

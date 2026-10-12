@@ -1,12 +1,12 @@
-# Runs the tracker once an hour on GitHub (laptop can be off). See hosting.md.
+# Runs the tracker on GitHub (laptop can be off). See hosting.md.
+# Started every hour by a Google Apps Script trigger (GitHub's own cron schedule was unreliable for this repo),
+# or by hand with "Run workflow" in the Actions tab.
 #   secrets.TRACKER_SECRETS : base64 tar.gz of config.yaml, credentials.json, token_*.json
 #   branch "state"          : the tracker's memory (state.db), one commit, overwritten after every run
 name: tracker
 
 on:
-  schedule:
-    - cron: "*/5 * * * *" # TESTING: every 5 min (GitHub minimum). Change back to "37 * * * *" after testing!
-  workflow_dispatch:      # "Run workflow" button in the Actions tab
+  workflow_dispatch:      # Apps Script calls this every hour; also the "Run workflow" button
 
 concurrency:
   group: tracker          # never two runs at once
