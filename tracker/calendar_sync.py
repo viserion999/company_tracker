@@ -26,8 +26,9 @@ from .notion_sync import plain
 log = logging.getLogger(__name__)
 
 # field in config.notion.columns -> (title prefix, minutes long, default time for date-only values)
+# A deadline is a moment, not a slot: a zero-length event at the closing time, titled "Register by <time>".
 KINDS = {
-    "deadline": ("⏰ Register", 30, (23, 59)),
+    "deadline": ("⏰ Register by", 0, (23, 59)),
     "test_date": ("📝 OA", 90, (10, 0)),
     "ppt_date": ("📢 PPT", 60, (10, 0)),
     "interview_date": ("🧑‍💼 Interview", 60, (10, 0)),
@@ -37,13 +38,12 @@ DONE_KEEP_DAYS = 14  # past events stay tracked this long, so they get marked �
 
 
 def when_of(field: str, value, tz):
-    """(start, end) of a Notion date as the calendar shows it; a deadline ends at the deadline."""
+    """(start, end) of a Notion date as the calendar shows it."""
     prefix, dur, dflt = KINDS[field]
     when = _parse(value, dflt, tz)
     if not when:
         return None
-    start = when - timedelta(minutes=dur) if field == "deadline" else when
-    return start, start + timedelta(minutes=dur)
+    return when, when + timedelta(minutes=dur)
 
 
 class CalendarMirror:
@@ -91,9 +91,13 @@ class CalendarMirror:
                     continue
                 start, end = span
                 done = end < now
+                deadline = field == "deadline"
+                head = f"{prefix} {_clock(start)}" if deadline else prefix
                 body = {
-                    "summary": (DONE_PREFIX if done else "") + f"{prefix}: {company}" + (f" ({role})" if role else ""),
+                    "summary": (DONE_PREFIX if done else "") + f"{head}: {company}" + (f" ({role})" if role else ""),
                     "description": "\n".join(x for x in [
+                        f"Registration closes {start:%d %b}, {_clock(start)}. Register any time before then.\n"
+                        if deadline else "",
                         f"Role: {role}" if role else "", f"CTC: {ctc}" if ctc else "",
                         f"Registration link: {link}" if link else "", f"Notion: {page.get('url', '')}",
                     ] if x),
@@ -177,6 +181,10 @@ class CalendarMirror:
 def _sig(body):
     h = hashlib.md5(f"{body['summary']}{body['description']}".encode()).hexdigest()[:8]
     return f"{body['start']['dateTime']}|{h}|{body['summary']}"
+
+
+def _clock(t: datetime) -> str:
+    return t.strftime("%I:%M %p").lstrip("0")
 
 
 def _start(sig: str) -> str:
