@@ -69,6 +69,7 @@ class Placement:
     for_mtech: Optional[bool] = None
     opp_type: Optional[str] = None
     details: list = field(default_factory=list)   # extra notes for the Notion page body
+    files: list = field(default_factory=list)     # JD etc. to upload: [{filename, mime, size, data: bytes}]
     update_type: str = "New drive"
     subject: str = ""
     email_date: Optional[datetime] = None
@@ -77,6 +78,7 @@ class Placement:
 
     def to_dict(self):
         d = asdict(self)
+        d["files"] = [f"{f['filename']} ({f['size'] // 1024} KB)" for f in self.files]
         for k, v in d.items():
             if isinstance(v, datetime):
                 d[k] = v.isoformat()

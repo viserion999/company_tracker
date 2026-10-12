@@ -54,6 +54,27 @@ def load_config(path):
         return yaml.safe_load(f)
 
 
+DOC_EXT = (".pdf", ".doc", ".docx", ".ppt", ".pptx", ".xls", ".xlsx", ".odt", ".rtf")
+
+
+def job_files(gmail, msg, cfg) -> list[dict]:
+    """Document attachments (JD etc.) of a placement mail. Images (logos, signatures, pasted pictures) are skipped.
+    Files over notion.max_upload_mb (Notion free plan: 5 MB) are listed without data."""
+    limit = cfg.get("notion", {}).get("max_upload_mb", 5) * 1024 * 1024
+    out = []
+    for a in msg.get("attachments", []):
+        if not a["filename"].lower().endswith(DOC_EXT):
+            continue
+        f = {"filename": a["filename"], "mime": a["mime"], "size": a["size"], "data": None}
+        if a["size"] <= limit:
+            try:
+                f["data"] = gmail.attachment(msg["id"], a)
+            except Exception as e:
+                log.warning("Couldn't download attachment %s: %s", a["filename"], str(e)[:150])
+        out.append(f)
+    return out
+
+
 def read_mail(msg, cfg, ai: AIReader, notion=None):
     """Filter + extract. Returns a Placement or None."""
     fcfg = cfg["filter"]
@@ -161,6 +182,7 @@ def main():
                 try:
                     p = read_mail(msg, cfg, ai, notion)
                     if p:
+                        p.files = job_files(gmail, msg, cfg)
                         if p.company != "Unknown company" and not a.dry_run:
                             p.company = notion.match_title(p.company) or state.canonical(p.company)
                         log.info("Placement mail (%s): %s | %s deadline=%s test=%s interview=%s",

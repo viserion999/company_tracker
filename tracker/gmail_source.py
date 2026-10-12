@@ -37,7 +37,14 @@ class GmailSource:
             "sender": parseaddr(headers.get("from", ""))[1] + " " + headers.get("from", ""),
             "received": received,
             "body": _body_text(m["payload"]),
+            "attachments": _attachments(m["payload"]),
         }
+
+    def attachment(self, msg_id: str, att: dict) -> bytes:
+        if att.get("data"):  # small attachments come inline with the message
+            return base64.urlsafe_b64decode(att["data"].encode())
+        r = self.svc.users().messages().attachments().get(userId="me", messageId=msg_id, id=att["id"]).execute()
+        return base64.urlsafe_b64decode(r["data"].encode())
 
     def iter_new(self, since_days: int, seen) -> Iterator[dict]:
         for mid in self.list_ids(since_days):
@@ -47,6 +54,22 @@ class GmailSource:
 
 def _decode(data: str) -> str:
     return base64.urlsafe_b64decode(data.encode()).decode("utf-8", errors="replace")
+
+
+def _attachments(payload) -> list[dict]:
+    """Files attached to the mail: [{filename, mime, size, id, data}] (data only for tiny inline ones)."""
+    out = []
+
+    def walk(p):
+        body = p.get("body", {})
+        if p.get("filename") and (body.get("attachmentId") or body.get("data")):
+            out.append({"filename": p["filename"], "mime": p.get("mimeType", "application/octet-stream"),
+                        "size": body.get("size", 0), "id": body.get("attachmentId"), "data": body.get("data")})
+        for c in p.get("parts", []) or []:
+            walk(c)
+
+    walk(payload)
+    return out
 
 
 def _body_text(payload) -> str:

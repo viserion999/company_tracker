@@ -6,6 +6,7 @@ blanked: a field is only written when the new mail actually contains it.
 """
 from __future__ import annotations
 
+import hashlib
 import logging
 import re
 import time
@@ -118,6 +119,9 @@ class NotionSync:
         pid = None if dry_run else self._find(p.company)
         if dry_run:
             log.info("[dry-run] Notion %s: %s", p.company, {k: list(v.values())[0] for k, v in props.items()})
+            for f in p.files:
+                log.info("[dry-run] Notion %s: would attach %s (%d KB)%s", p.company, f["filename"], f["size"] // 1024,
+                         "" if f["data"] else " - too large or not downloadable, would note it instead")
             return "dry-run"
         if pid:
             self._req("PATCH", f"/pages/{pid}", json={"properties": props})
@@ -164,9 +168,48 @@ class NotionSync:
         if p.ppt_link:
             blocks.append({"type": "bulleted_list_item", "bulleted_list_item": {
                 "rich_text": [rt("PPT link: ", True), rt(p.ppt_link, link=p.ppt_link)]}})
+        uploaded = []
+        if p.files:
+            blocks.append({"type": "paragraph", "paragraph": {"rich_text": [rt("📎 Attachments", True)]}})
+        for f in p.files:
+            sha = hashlib.sha256(f["data"]).hexdigest() if f["data"] else None
+            if sha and self.state.has_file(pid, sha):
+                blocks.append({"type": "bulleted_list_item", "bulleted_list_item": {
+                    "rich_text": [rt(f"{f['filename']}: already attached earlier on this page")]}})
+                continue
+            if not f["data"]:
+                mb = f["size"] / 1024 / 1024
+                blocks.append({"type": "bulleted_list_item", "bulleted_list_item": {"rich_text": [rt(
+                    f"{f['filename']} ({mb:.1f} MB): too large for Notion's upload limit; open it from the mail")]}})
+                continue
+            try:
+                fid = self.upload(f["filename"], f["mime"], f["data"])
+            except Exception as e:
+                log.warning("Notion: couldn't upload %s for %s (%s)", f["filename"], p.company, str(e)[:150])
+                blocks.append({"type": "bulleted_list_item", "bulleted_list_item": {
+                    "rich_text": [rt(f"{f['filename']}: upload failed; open it from the mail")]}})
+                continue
+            kind = "pdf" if f["filename"].lower().endswith(".pdf") else "file"  # PDFs get an inline preview
+            blocks.append({"type": kind, kind: {"type": "file_upload", "file_upload": {"id": fid},
+                                                "caption": [rt(f["filename"])]}})
+            uploaded.append((f["filename"], sha))
         blocks.append({"type": "paragraph", "paragraph": {"rich_text": [
             {**rt(f"From mail: {p.subject}"), "annotations": {"italic": True, "color": "gray"}}]}})
         self._req("PATCH", f"/blocks/{pid}/children", json={"children": blocks[:90]})
+        for name, sha in uploaded:
+            self.state.add_file(pid, sha)
+            log.info("Notion: attached %s to %s", name, p.company)
+
+    def upload(self, filename: str, mime: str, data: bytes) -> str:
+        """Upload a file to Notion (single part, up to the workspace's file size limit); returns its upload id."""
+        mime = mime if mime and mime != "application/octet-stream" else _mime(filename)
+        r = self._req("POST", "/file_uploads", json={"filename": filename, "content_type": mime})
+        h = {k: v for k, v in self.h.items() if k != "Content-Type"}  # multipart sets its own
+        up = requests.post(f"{API}/file_uploads/{r['id']}/send", headers=h,
+                           files={"file": (filename, data, mime)}, timeout=120)
+        if up.status_code >= 400:
+            raise RuntimeError(f"Notion upload {filename} -> {up.status_code}: {up.text[:300]}")
+        return r["id"]
 
 
     # ------------------------------------------------------------ reading (for AI context + calendar mirror)
@@ -212,6 +255,11 @@ class NotionSync:
                 if v:
                     out[field] = v
         return out
+
+
+def _mime(filename: str) -> str:
+    import mimetypes
+    return mimetypes.guess_type(filename)[0] or "application/octet-stream"
 
 
 def plain(prop: dict):

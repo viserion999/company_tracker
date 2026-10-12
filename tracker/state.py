@@ -13,6 +13,7 @@ class State:
         CREATE TABLE IF NOT EXISTS events(key TEXT PRIMARY KEY, event_id TEXT, start TEXT);
         CREATE TABLE IF NOT EXISTS companies(key TEXT PRIMARY KEY, name TEXT);
         CREATE TABLE IF NOT EXISTS stages(page_id TEXT PRIMARY KEY, stage TEXT);
+        CREATE TABLE IF NOT EXISTS files(page_id TEXT, sha TEXT, PRIMARY KEY(page_id, sha));
         """)
 
     def seen(self, mid: str) -> bool:
@@ -50,6 +51,13 @@ class State:
 
     def set_stage(self, page_id, stage):
         self.db.execute("INSERT OR REPLACE INTO stages VALUES(?,?)", (page_id, stage))
+        self.db.commit()
+
+    def has_file(self, page_id, sha) -> bool:
+        return self.db.execute("SELECT 1 FROM files WHERE page_id=? AND sha=?", (page_id, sha)).fetchone() is not None
+
+    def add_file(self, page_id, sha):
+        self.db.execute("INSERT OR IGNORE INTO files VALUES(?,?)", (page_id, sha))
         self.db.commit()
 
     def canonical(self, name: str) -> str:
