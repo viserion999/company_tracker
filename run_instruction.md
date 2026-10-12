@@ -81,6 +81,48 @@ systemctl --user start placement-tracker
 - **To get calendar events for a company,** make sure its **For Mtech** box is ticked.
 - **To remove a company from your calendar,** tick its **Not Interested** box. All of its events are removed within 5 minutes. Untick it to get its upcoming events back.
 
+## Updating the GitHub secret (TRACKER_SECRETS)
+
+The tracker on GitHub gets its settings and sign-ins from one repository secret, `TRACKER_SECRETS`. Update it whenever any of these change on the laptop:
+- `config.yaml`, for example a new column mapping, Gmail query, calendar or key;
+- `credentials.json`;
+- `token_*.json`, for example after signing in again or adding a calendar account.
+
+**1. Build the secret file** in the project folder:
+
+```bash
+tar czf - config.yaml credentials.json token_*.json | base64 -w0 > github_secret.txt
+chmod 600 github_secret.txt
+```
+
+- `tar czf - …` packs the secret files into one compressed archive (`.tar.gz`) and sends it to the next command.
+- `base64 -w0` turns the archive into a single line of text, because a GitHub secret must be text.
+- `> github_secret.txt` saves that line, and `chmod 600` makes the file readable only by you.
+
+**2. Check what's inside** (optional). This lists the files without unpacking them:
+
+```bash
+base64 -d < github_secret.txt | tar tzv
+```
+
+**3. Paste it into GitHub.** Go to the repo → **Settings → Secrets and variables → Actions → TRACKER_SECRETS → Update secret**. Paste the **whole** single line and save.
+
+**4. Delete the local file:**
+
+```bash
+rm github_secret.txt
+```
+
+**5. Test it** (optional): **Actions → tracker → Run workflow**, then check the run's log.
+
+**How GitHub uses it.** The workflow's "Unpack secrets" step reverses step 1 before the tracker runs:
+
+```bash
+echo "$TRACKER_SECRETS" | base64 -d | tar xz
+```
+
+**base64 is not encryption.** Anyone with `github_secret.txt` can decode it and get the Notion token, Gemini keys and Google sign-in tokens. It is in `.gitignore`, so it is never committed. Delete it after pasting. On GitHub the secret is stored encrypted and hidden in logs.
+
 ## Files to keep private (never share or commit)
 
-`config.yaml`, `credentials.json`, `token_*.json`, `state.db`
+`config.yaml`, `credentials.json`, `token_*.json`, `state.db`, `github_secret.txt`
