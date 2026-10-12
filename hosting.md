@@ -5,7 +5,7 @@ Repo: <https://github.com/viserion999/company_tracker> (private).
 
 ## How it works
 
-- `.github/workflows/tracker.yml` runs every hour at about :07. GitHub may start it a few minutes late. Each run:
+- `.github/workflows/tracker.yml` runs every hour at about :37. GitHub may start it a few minutes late, and sometimes skips a run when it is busy; see "Backup trigger" below. Each run:
   1. installs Python and the requirements;
   2. unpacks your secrets (config, Google client, sign-in tokens) from the `TRACKER_SECRETS` secret;
   3. restores the tracker's memory (`state.db`) from the `state` branch;
@@ -62,6 +62,29 @@ GitHub emails you when a scheduled run fails.
    git fetch origin state && git show origin/state:state.db > state.db
    ```
 3. Turn the laptop service back on: `systemctl --user enable --now ~/Desktop/git_folders/placement-tracker/placement-tracker.service`
+
+## Backup trigger: cron-job.org (free, no card)
+
+Use this if the **Actions** tab shows no "Scheduled" runs for a few hours. GitHub's own scheduler sometimes skips runs. With this backup, cron-job.org presses "Run workflow" for you every hour. Runs never overlap, and an extra run does no harm.
+
+1. **Create a GitHub token for it.** GitHub → Settings → Developer settings → Personal access tokens → **Fine-grained tokens** → Generate:
+   - Repository access: **only company_tracker**
+   - Permissions: **Actions: Read and write** (nothing else)
+   - Expiration: the longest offered. Set a reminder to renew it.
+2. **Create the job.** Sign up at **cron-job.org** (free), then **Create cronjob**:
+   - URL: `https://api.github.com/repos/viserion999/company_tracker/actions/workflows/tracker.yml/dispatches`
+   - Schedule: every hour, at minute 37
+   - **Advanced** tab:
+     - Request method: **POST**
+     - Request body: `{"ref":"main"}`
+     - Headers:
+       - `Authorization: Bearer <the token from step 1>`
+       - `Accept: application/vnd.github+json`
+       - `X-GitHub-Api-Version: 2022-11-28`
+       - `User-Agent: cron-job.org`
+3. **Test it.** Click **Test run**. It should return status **204**, and a new "tracker" run appears in the Actions tab.
+
+If both GitHub's schedule and cron-job.org work, you get two runs an hour. That's fine: about 1,440 of the 2,000 free minutes a month. To keep it to one, remove the `schedule:` lines from the workflow.
 
 ## Limitations of hourly runs
 
