@@ -4,7 +4,7 @@ This project was built in a claude.ai chat on 12 Oct 2026. Read this before chan
 
 ## What it does
 A local Python app (runs on the user's laptop, polls every 60 s):
-Gmail (college Outlook mail forwarded to the mail account, query `from:iiit.ac.in`; the Gmail label filter there was not applying)
+Gmail (college Outlook mail forwarded to the mail account; query `label:from-iiith-mail`, the label its Gmail filter puts on all @iiit.ac.in / @*.iiit.ac.in mail, archived out of the inbox)
 → local keyword filter (`tracker/parser.py`, offline)
 → AI reads the mail (`tracker/ai.py`; replies are split with `parser.split_reply` so the newest message overrides quoted history; Gemini free tier, several API keys rotate on 429/invalid; or Ollama local/cloud; rule-based fallback)
 → upserts one row per company in the user's **Notion "Companies Tracker"** DB (`tracker/notion_sync.py`) and appends a dated "📩 update" section to the company page body

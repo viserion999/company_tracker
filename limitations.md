@@ -3,8 +3,9 @@
 1. **It only runs while the laptop is on, awake and online.**
    It starts by itself at boot, but it pauses while the laptop sleeps. When it starts again it catches up on mail from the last 2 days only. If the laptop was off longer, start it once with a backfill, e.g. `python3 -m tracker.main --backfill 7`. It skips mails it has already processed.
 
-2. **It only watches mail from `from:iiit.ac.in`.**
-   Placement mail from another address, such as a job portal, is skipped. To include it, add the sender to `gmail_query` in `config.yaml`, e.g. `from:iiit.ac.in OR from:unstop.com`.
+2. **It only reads mail with the Gmail label "From IIITH MAIL"** (in the mail account).
+   That label is applied by a Gmail filter to everything from `@iiit.ac.in` and its subdomains. Mail the filter doesn't label, such as a job portal's, is skipped. To include a sender, add it to that Gmail filter; the tracker needs no change. If the filter is ever deleted or broken, the tracker sees no new mail.
+   Google's "read email" permission covers the whole mailbox, since Gmail has no per-label permission. The tracker only ever searches this label.
 
 3. **The AI can misread a mail.**
    - If **For Mtech** isn't ticked on a row, that company gets **no calendar events**. Check new rows.
