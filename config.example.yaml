@@ -1,0 +1,108 @@
+# Copy this file to config.yaml and fill it in.
+
+poll_seconds: 60              # how often to check Gmail (60 = every minute)
+calendar_mirror_seconds: 300  # how often Calendar re-checks Notion for manual edits
+                              # (it also syncs immediately after any new mail is written)
+
+ai:
+  # gemini = Google Gemini API free tier (recommended)
+  # ollama = Ollama, either on your laptop or Ollama Cloud (free plan has a monthly allowance)
+  # none   = rule-based reading only (no AI)
+  provider: gemini
+  gemini:
+    # Free keys from https://aistudio.google.com/apikey (README step 4).
+    # One is enough. Add more as backups: if a key hits its limit or stops working,
+    # the next one is used automatically.
+    api_keys:
+      - ""
+      # - "second key"
+      # - "third key"
+    # tried in order; the second is used if the first is retired or hits its limit
+    models: [gemini-3.5-flash-lite, gemini-3.8-flash]
+  ollama:
+    # Local:        url http://localhost:11434, model you've pulled (e.g. qwen2.5:7b), no api_key
+    # Ollama Cloud: url https://ollama.com, api_key from ollama.com/settings/keys,
+    #               model from https://ollama.com/api/tags (e.g. gemma4:31b)
+    url: http://localhost:11434
+    model: qwen2.5:7b
+    api_key: ""
+  min_seconds_between_calls: 5   # keeps you inside the free per-minute limit
+
+google:
+  client_secret: credentials.json   # OAuth client file from Google Cloud (README step 2)
+  # Which Gmail mails to look at. Narrow it to the forwarded college mails so
+  # personal mail is never scanned. Pick ONE style:
+  #   label:placements                   (if you made a Gmail filter that labels them)
+  #   from:yourcollege.ac.in             (if forwarding keeps the original sender)
+  #   deliveredto:you@gmail.com subject:(placement OR drive)   etc.
+  gmail_query: "label:placements"
+  calendar: true
+  # Which Google Calendars get the events. Add as many accounts as you like:
+  # each one signs in once (the first run opens the browser for each, in this order)
+  # and gets its own reminders. "label" is just a name you choose (e.g. the address).
+  calendars:
+    - label: my-calendar
+      same_as_gmail: true               # the Gmail account's own calendar
+    # - label: other.account
+    #   calendar_id: primary            # another account's main calendar, or a calendar's ID
+    # - label: c.gmail
+    #   calendar_id: primary
+    #   reminder_minutes: [1440, 60]    # optional: different reminders for this account
+    # - label: a.gmail
+    #   same_as_gmail: true             # use the Gmail account's own calendar (no extra sign-in)
+  only_for_mtech: true              # calendar events only for rows with "For Mtech" ticked
+  timezone: Asia/Kolkata
+  reminder_minutes: [1440, 180, 30]   # popups 1 day, 3 hours and 30 min before
+  email_reminder: true                # also an email 1 day before
+
+notion:
+  token: ""          # secret_... / ntn_... from notion.so/my-integrations (README step 3)
+  database_id: ""    # the database URL or ID
+  timezone: Asia/Kolkata
+  page_notes: true   # add a dated '📩 update' section to the company page for each mail
+  # Map each field to the EXACT column name in your existing Notion database.
+  # Delete a line (or leave it empty) if you don't have that column.
+  # Column types are detected automatically (text, date, url, select, status, number…).
+  # Calendar events come from the date columns: deadline, test_date, ppt_date, interview_date.
+  columns:
+    role: Role
+    ctc: CTC
+    eligibility: Eligibility
+    cgpa: CGPA Criteria
+    for_mtech: For Mtech       # checkbox: ticked when M.Tech students are eligible
+    type: Type                 # select: Internship / Full Time / ... (only existing options are used)
+    location: Location
+    link: Registration Link
+    deadline: Registration Deadline
+    test_date: Test Date
+    ppt_date: PPT Date
+    interview_date: Interview Date
+    email_date: Last Mail
+    latest_update: Latest Update     # "12 Oct · Deadline extended: <one-line summary>"
+    summary: Summary                 # AI's one-line "what to do and by when"
+    status: Status
+    skip_calendar: Not Interested                    # checkbox you tick: removes all calendar events for that company
+    stage: Stage                     # Upcoming / Registration closed / Completed, set from the dates
+  # Optional: what to put in a Status/Select column for each kind of mail.
+  # For a Notion "Status" column the names must already exist as options.
+  status_map:
+    New drive: Open
+    Deadline extended: Open
+    Test scheduled: Test
+    Test link: Test
+    Shortlist out: Shortlist
+    Interview scheduled: Interview
+    Results: Result
+    Rescheduled: Open
+
+filter:
+  min_score: 6            # raise if non-placement mail gets through, lower if drives are missed
+  trusted_senders:        # mails from these always count (placement cell address, portal)
+    - placement
+    - tnp
+    - cdc
+  extra_keywords: []      # e.g. ["superset", "unstop"]
+  ignore_keywords:        # mails containing these are skipped
+    - unsubscribe from newsletter
+    - webinar
+  known_companies: []     # optional: names to recognise when the mail doesn't label "Company:"

@@ -1,0 +1,8 @@
+config.yaml
+credentials.json
+token*.json
+state.db
+tracker.log*
+.venv/
+__pycache__/
+github_secret.txt

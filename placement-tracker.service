@@ -1,0 +1,19 @@
+# systemd user service: runs the tracker in the background, from boot, and restarts it if it stops.
+# Installed with:  systemctl --user enable --now ~/Desktop/git_folders/placement-tracker/placement-tracker.service
+# (see run_instruction.md)
+[Unit]
+Description=Placement Tracker (Gmail -> Notion -> Google Calendar)
+After=network-online.target
+
+[Service]
+WorkingDirectory=%h/Desktop/git_folders/placement-tracker
+ExecStart=/usr/bin/python3 -m tracker.main
+Environment=PYTHONWARNINGS=ignore::FutureWarning
+# no network yet at boot, or a crash -> try again in 30 s
+Restart=always
+RestartSec=30
+# the app writes its own tracker.log; keep only errors in the journal
+StandardOutput=null
+
+[Install]
+WantedBy=default.target
