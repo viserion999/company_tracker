@@ -18,7 +18,7 @@ from datetime import datetime
 
 import requests
 
-from .parser import Placement, split_reply
+from .parser import Placement, company_name, split_reply
 
 log = logging.getLogger(__name__)
 
@@ -27,7 +27,8 @@ UPDATE_TYPES = ["New drive", "Deadline extended", "Rescheduled", "Test scheduled
 
 FIELDS = {
     "is_placement": ("boolean", "true only if this is about a job/internship drive, test, shortlist, interview or result"),
-    "company": ("string", "company name; if it matches a name in KNOWN COMPANIES use that exact spelling"),
+    "company": ("string", "the company's name only, without mail words like 'Placements for' or '[PLACEMENTS '25]'; "
+                          "if it matches a name in KNOWN COMPANIES use that exact spelling"),
     "role": ("string", "job role(s), short"),
     "ctc": ("string", "CTC / package / stipend exactly as stated, e.g. '6.5 LPA' or '40k/month'"),
     "eligibility": ("string", "eligible programs and branches, e.g. 'M.Tech (CSE, CSIS); B.Tech (CSE, ECE)' — no CGPA here"),
@@ -210,7 +211,7 @@ class AIReader:
             return None
         if not data.get("company"):
             raise RuntimeError(f"AI returned no company: {raw[:200]}")
-        p = Placement(company=data["company"].strip()[:80], subject=subject, email_date=received,
+        p = Placement(company=company_name(data["company"])[:80], subject=subject, email_date=received,
                       email_id=email_id)
         for k in ("role", "ctc", "eligibility", "location"):
             setattr(p, k, _s(data.get(k)))

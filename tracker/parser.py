@@ -136,7 +136,19 @@ def _company(subject: str, body: str, cfg: dict) -> str:
     return "Unknown company"
 
 
+# Words a mail puts before the company, e.g. "Placements for Dell Technologies", "[PLACEMENTS '25] : Dell"
+COMPANY_PREFIX = re.compile(
+    r"(?i)^(?:\s*(?:\[[^\]]*\]|(?:fwd?|re|placements?|internships?|recruitments?|campus|drive|hiring|"
+    r"registrations?|reminder|update|urgent|important|for|of|by|from|with|at)\b|'\d{2}\b|[:|\-–])\s*)+")
+
+
+def company_name(v: str) -> str:
+    """The bare company name: mail words in front and Pvt/Ltd suffixes removed."""
+    return _clean_company(v or "") or (v or "").strip()
+
+
 def _clean_company(v: str) -> str:
+    v = COMPANY_PREFIX.sub("", v)
     v = re.split(r"(?i)\s+(?:is|are|has|for the|for|-|–|\(|,)\s+", v)[0]
     v = re.sub(r"(?i)\b(pvt\.?|private|ltd\.?|limited|inc\.?|llp)\b", "", v)
     v = re.sub(r"\s{2,}", " ", v).strip(" .:-|")
