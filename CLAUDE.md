@@ -23,6 +23,7 @@ For Mtech (checkbox), Type (select: Internship + Full Time / Placement / Interns
 Registration Deadline, OA Date, PPT Date, Interview Date (date), Updated Date (last edited, read-only),
 Registration Link (url, mapped as `link`, shown in calendar events), Stage (select, mapped as `stage`), Not Interested (checkbox, mapped as `skip_calendar`, only the user sets it); these three were added on 12 Oct 2026.
 PPT Link (url, mapped as `ppt_link`, added 13 Oct 2026): meeting link for the PPT; shown as the PPT event's location and description. The registration `link` never takes a meeting link.
+S.NO (number, first column, mapped as `serial`, added 2 Nov 2026): set only when the tracker creates a row, to the highest S.NO in the DB + 1 (queried fresh each time, so the user's manual numbers count); never changed afterwards.
 
 ## Repo layout
 - `tracker/` code · `samples/` test mails · `.github/workflows/tracker.yml` the hosted run

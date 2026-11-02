@@ -128,6 +128,9 @@ class NotionSync:
             log.info("Notion: updated %s", p.company)
         else:
             props[self.title_col] = self._value(self.title_col, p.company)
+            serial = self.cols.get("serial")
+            if serial and self.schema.get(serial, {}).get("type") == "number":
+                props[serial] = {"number": self.next_serial(serial)}
             new = self._req("POST", "/pages", json={"parent": {"database_id": self.db_id}, "properties": props})
             pid = new["id"]
             self.state.set_page(company_key(p.company), pid)
@@ -139,6 +142,14 @@ class NotionSync:
             except Exception as e:  # notes are a bonus; never fail the row update over them
                 log.warning("Notion: couldn't add notes to %s page (%s)", p.company, str(e)[:150])
         return pid
+
+    def next_serial(self, col: str) -> int:
+        """Highest number in the serial column + 1, read fresh each time so manual edits are respected."""
+        r = self._req("POST", f"/databases/{self.db_id}/query", json={
+            "filter": {"property": col, "number": {"is_not_empty": True}},
+            "sorts": [{"property": col, "direction": "descending"}], "page_size": 1})
+        top = r["results"][0]["properties"][col]["number"] if r["results"] else 0
+        return int(top) + 1
 
     def set_property(self, pid: str, col: str, val):
         v = self._value(col, val)

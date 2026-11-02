@@ -83,6 +83,7 @@ systemctl --user start placement-tracker
 - **To postpone a date with no new date yet,** clear that date in Notion. Its calendar event is removed within 5 minutes.
 - **To get calendar events for a company,** make sure its **For Mtech** box is ticked.
 - **To remove a company from your calendar,** tick its **Not Interested** box. All of its events are removed within 5 minutes. Untick it to get its upcoming events back.
+- **S.NO** is filled in only when the tracker adds a new company: the highest S.NO in the table plus 1. You can renumber rows yourself; the next new company gets one more than the highest number then in the table.
 
 ## Updating the GitHub secret (TRACKER_SECRETS)
 

@@ -34,6 +34,8 @@ FIELDS = {
     "stage": (("select", "status"), ["stage"]),
     # your own checkbox: ticked -> no calendar events for that company
     "skip_calendar": (("checkbox",), ["not interested", "skip calendar", "hide from calendar"]),
+    # numbered by the tracker when it adds a row: highest existing number + 1
+    "serial": (("number",), ["s no", "sno", "sr no", "serial no", "serial number", "serial"]),
 }
 
 
