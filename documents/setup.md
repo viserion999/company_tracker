@@ -1,7 +1,7 @@
 # First-time setup guide
 
 > This is the original setup guide, written when the tracker ran on a laptop. Your accounts are already set up.
-> For how it runs now, see [hosting.md](hosting.md) (GitHub Actions, hourly) and [run_instruction.md](run_instruction.md).
+> For how it runs now, see [hosting.md](hosting.md) (GitHub Actions, every 15 minutes) and [run_instruction.md](run_instruction.md).
 
 A small app that runs on your laptop, free to run.
 
@@ -105,7 +105,7 @@ python -m tracker.main                               # keep running
 
 ## Run automatically in the background
 
-- **On GitHub, hourly, laptop off:** see [hosting.md](hosting.md).
+- **On GitHub, every 15 minutes, laptop off:** see [hosting.md](hosting.md).
 - **On the laptop, from boot:** the systemd user service in `deploy/placement-tracker.service`; see [run_instruction.md](run_instruction.md).
 
 Mail from the last 2 days is caught up at startup; use `--backfill N` for longer gaps.

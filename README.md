@@ -1,7 +1,7 @@
 # Placement Tracker
 
 Reads IIITH placement mails, keeps the **Notion "Companies Tracker"** up to date, and mirrors its dates to a shared
-**Google Calendar** ("Placement Companies"). Free to run. Hosted on **GitHub Actions**, once an hour.
+**Google Calendar** ("Placement Companies"). Free to run. Hosted on **GitHub Actions**, every 15 minutes.
 
 ```
 Gmail (label "From IIITH MAIL") ──► keyword filter ──► AI (Gemini, free) ──► Notion: one row per company
@@ -23,7 +23,7 @@ Gmail (label "From IIITH MAIL") ──► keyword filter ──► AI (Gemini, f
 
 | Document | What's in it |
 |---|---|
-| [documents/hosting.md](documents/hosting.md) | **How it runs now** (GitHub Actions + hourly Apps Script trigger), day-to-day use, fixing failed runs |
+| [documents/hosting.md](documents/hosting.md) | **How it runs now** (GitHub Actions + 15-minute Apps Script trigger), day-to-day use, fixing failed runs |
 | [documents/run_instruction.md](documents/run_instruction.md) | Updating the GitHub secret, manual edits in Notion, running on the laptop |
 | [documents/limitations.md](documents/limitations.md) | What it can't do, and what to watch for |
 | [documents/setup.md](documents/setup.md) | Original first-time setup guide (Google Cloud, Notion, Gemini) |
@@ -33,7 +33,7 @@ Gmail (label "From IIITH MAIL") ──► keyword filter ──► AI (Gemini, f
 | Path | What it is |
 |---|---|
 | `tracker/` | the code |
-| `.github/workflows/tracker.yml` | the hourly run on GitHub |
+| `.github/workflows/tracker.yml` | the 15-minute run on GitHub |
 | `secrets/` | private files: `config.yaml`, `credentials.json`, `token_*.json`. Git-ignored, except the template `config.example.yaml` |
 | `deploy/placement-tracker.service` | laptop background service (off while GitHub runs it) |
 | `samples/` | example mails for `python -m tracker.main --test samples/*.txt` |

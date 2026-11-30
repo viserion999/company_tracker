@@ -1,5 +1,5 @@
 # Runs the tracker on GitHub (laptop can be off). See documents/hosting.md.
-# Started every hour by a Google Apps Script trigger (GitHub's own cron schedule was unreliable for this repo),
+# Started every 15 minutes by a Google Apps Script trigger (GitHub's own cron schedule was unreliable for this repo),
 # or by hand with "Run workflow" in the Actions tab.
 #   secrets.TRACKER_SECRETS : base64 tar.gz of config.yaml, credentials.json, token_*.json -> unpacked into secrets/
 #   secrets.STATE_KEY       : passphrase that encrypts state.db on the "state" branch (the repo is public)
@@ -7,7 +7,7 @@
 name: tracker
 
 on:
-  workflow_dispatch:      # Apps Script calls this every hour; also the "Run workflow" button
+  workflow_dispatch:      # Apps Script calls this every 15 min; also the "Run workflow" button
     inputs:
       backfill:
         description: "Days of older mail to check (normally 0; use after the tracker was stopped for a while)"

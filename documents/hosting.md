@@ -1,11 +1,11 @@
 # Hosting on GitHub Actions (free, no card)
 
-The tracker runs **once an hour on GitHub's servers**, so the laptop can be off.
+The tracker runs **every 15 minutes on GitHub's servers**, so the laptop can be off.
 Repo: <https://github.com/viserion999/company_tracker> (**public**, so Actions minutes are free and unlimited).
 
 ## How it works
 
-- **A Google Apps Script trigger starts it every hour** by pressing "Run workflow" through GitHub's API (see "The hourly trigger" below). GitHub's own cron schedule didn't run reliably for this repo, so the workflow has no `schedule:`. Each run of `.github/workflows/tracker.yml`:
+- **A Google Apps Script trigger starts it every 15 minutes** by pressing "Run workflow" through GitHub's API (see "The 15-minute trigger" below). GitHub's own cron schedule didn't run reliably for this repo, so the workflow has no `schedule:`. Each run of `.github/workflows/tracker.yml`:
   1. installs Python and the requirements;
   2. unpacks your secrets (config, Google client, sign-in tokens) from the `TRACKER_SECRETS` secret;
   3. restores the tracker's memory from the `state` branch (`state.db.enc`, decrypted with the `STATE_KEY` secret);
@@ -41,14 +41,14 @@ Repo: <https://github.com/viserion999/company_tracker> (**public**, so Actions m
 
 ## Day to day
 
-- **See what it did:** open the repo's **Actions** tab. Each hourly run has its log.
-- **Run it now** instead of waiting for the next hour: **Actions → tracker → Run workflow**.
+- **See what it did:** open the repo's **Actions** tab. Each run has its log.
+- **Run it now** instead of waiting for the next run: **Actions → tracker → Run workflow**.
 - **Change a setting** in `secrets/config.yaml`: edit it on the laptop, rebuild the secret, and replace `TRACKER_SECRETS` with the new value:
   ```
   (cd secrets && tar czf - config.yaml credentials.json token_*.json) | base64 -w0 > secrets/github_secret.txt
   ```
 - **Change the code:** commit and `git push`. The next run uses the new code.
-- **Pause it:** in Apps Script, delete the hourly trigger (⏰ Triggers). Add it again to resume. Don't disable the workflow on GitHub instead: the trigger would then fail every hour, and Google would email you each time.
+- **Pause it:** in Apps Script, delete the trigger (⏰ Triggers). Add it again to resume. Don't disable the workflow on GitHub instead: the trigger would then fail every 15 minutes, and Google would email you each time.
 
 ## If a run fails
 
@@ -71,25 +71,26 @@ GitHub emails you when a run fails. Google emails you if the Apps Script trigger
    ```
 3. Turn the laptop service back on: `systemctl --user enable --now ~/Desktop/git_folders/company_tracker/deploy/placement-tracker.service`
 
-## The hourly trigger (Google Apps Script)
+## The 15-minute trigger (Google Apps Script)
 
-A small Apps Script project, **"tracker trigger"** at script.google.com, calls GitHub every hour to start the workflow.
+A small Apps Script project, **"tracker trigger"** at script.google.com, calls GitHub every 15 minutes to start the workflow.
 
 - **Code:** one function, `triggerTracker()`, that POSTs `{"ref":"main"}` to
   `https://api.github.com/repos/viserion999/company_tracker/actions/workflows/tracker.yml/dispatches`.
   It throws an error unless GitHub answers 204, so Google emails you if it fails.
 - **GitHub token:** stored in **Project Settings → Script properties** as `GH_TOKEN`, not in the code. It is a fine-grained token for **company_tracker** only, with **Actions: Read and write**.
-- **Schedule:** ⏰ **Triggers** → `triggerTracker`, Time-driven, **Hour timer → Every hour**. Google runs it at some point within each hour, not at an exact minute.
+- **Schedule:** ⏰ **Triggers** → `triggerTracker`, Time-driven, **Minutes timer → Every 15 minutes**. Google keeps a fixed offset (in practice :04, :19, :34, :49).
+  Free: the repo is public, so Actions minutes are unlimited. (As a private repo, 15-minute runs used up the free minutes.)
 - **When the GitHub token expires,** Google's failure emails start. Create a new token with the same settings and replace `GH_TOKEN`.
 
 **Alternative: cron-job.org** (free, no card, exact minute). Create a cronjob with:
 - the URL above, method **POST**, body `{"ref":"main"}`;
 - headers `Authorization: Bearer <token>`, `Accept: application/vnd.github+json`, `X-GitHub-Api-Version: 2022-11-28` and `User-Agent: cron-job.org`.
 
-Use only one trigger at a time. Two triggers would start two runs each hour (the concurrency setting queues them, but it is wasted work).
+Use only one trigger at a time. Two triggers would start twice as many runs (the concurrency setting queues them, but it is wasted work).
 
-## Limitations of hourly runs
+## Limitations of 15-minute runs
 
-- A new mail can take **up to about an hour**, sometimes a bit more (the trigger's time within the hour varies), to reach Notion and Calendar. If a deadline is less than an hour after the mail arrives, the calendar event may come too late.
-- Your own edits in Notion (dates, For Mtech, Not Interested) also reach the calendar at the next hourly run.
+- A new mail can take **up to about 15–20 minutes** (trigger interval plus a minute or so for the run) to reach Notion and Calendar. If a deadline is less than that after the mail arrives, the calendar event may come too late.
+- Your own edits in Notion (dates, For Mtech, Not Interested) also reach the calendar at the next run, within 15 minutes.
 - Calendar reminders are not affected. They come from Google Calendar itself.

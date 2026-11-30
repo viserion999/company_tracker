@@ -3,7 +3,7 @@
 This project was built in a claude.ai chat on 12 Oct 2026. Read this before changing anything.
 
 ## What it does
-A Python app, hosted on GitHub Actions (runs once an hour; see Status). It can also run on the laptop, polling every 60 s:
+A Python app, hosted on GitHub Actions (runs every 15 minutes; see Status). It can also run on the laptop, polling every 60 s:
 Gmail (college Outlook mail forwarded to the user's mail Gmail account; query `label:from-iiith-mail`, the label its Gmail filter puts on all @iiit.ac.in / @*.iiit.ac.in mail, archived out of the inbox)
 → local keyword filter (`tracker/parser.py`, offline)
 → AI reads the mail (`tracker/ai.py`; replies are split with `parser.split_reply` so the newest message overrides quoted history; Gemini free tier, several API keys rotate on 429/invalid; or Ollama local/cloud; rule-based fallback)
@@ -58,7 +58,7 @@ Never run two copies at once; a local run uses a local `state.db` that is not Gi
   made up). Run logs are public, so the workflow sets `TRACKER_PUBLIC_LOG=1`: console shows only warnings/errors with
   values hidden (`main.PublicFormatter`). Commits use the GitHub no-reply email.
   GitHub's cron schedule never fired for this repo, so the workflow is `workflow_dispatch` only and is started
-  hourly by the user's Google Apps Script time trigger ("tracker trigger", GH_TOKEN in script properties).
+  every 15 minutes by the user's Google Apps Script time trigger ("tracker trigger", GH_TOKEN in script properties).
   The user has no card, so no cloud VM. The user's other repos also use Actions; private-repo minutes are shared. Only one copy may run: laptop service off while Actions is on (see documents/hosting.md).
 - Secrets live in `secrets/` (config.yaml, credentials.json, token_*.json); never commit them (see .gitignore).
   After changing any of them, the user must rebuild `secrets/github_secret.txt` and update TRACKER_SECRETS on GitHub.
