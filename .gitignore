@@ -6,6 +6,8 @@ config.yaml
 credentials.json
 token*.json
 github_secret.txt
+# private notes for Claude (addresses, IDs); CLAUDE.md is public
+CLAUDE.local.md
 # runtime files
 state.db
 tracker.log*

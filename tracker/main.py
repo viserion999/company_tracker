@@ -35,12 +35,35 @@ SECRETS = os.path.join(HERE, "secrets")  # config.yaml, credentials.json, token_
 log = logging.getLogger("tracker")
 
 
+class PublicFormatter(logging.Formatter):
+    """For a public console (GitHub Actions log): keeps the message's fixed text but hides its
+    values (company names, subjects, file names) and shows only the error type, not its text."""
+
+    def format(self, record):
+        msg = str(record.msg)
+        if record.args:
+            n = len(record.args) if isinstance(record.args, tuple) else 1
+            try:
+                msg = msg % (("[hidden]",) * n)
+            except (TypeError, ValueError):
+                msg += " [details hidden]"
+        if record.exc_info and record.exc_info[0]:
+            msg += f" ({record.exc_info[0].__name__}; details hidden)"
+        line = f"{record.module}:{record.lineno}"
+        return f"{self.formatTime(record, '%Y-%m-%d %H:%M:%S')}  {record.levelname:<7} {msg}  [{line}]"
+
+
 def setup_logging():
     fmt = logging.Formatter("%(asctime)s  %(levelname)-7s %(message)s", "%Y-%m-%d %H:%M:%S")
     root = logging.getLogger()
     root.setLevel(logging.INFO)
     sh = logging.StreamHandler(sys.stdout)
     sh.setFormatter(fmt)
+    # TRACKER_PUBLIC_LOG=1 (set by the GitHub workflow; the repo is public, so its logs are too):
+    # the console shows only warnings/errors, with names and subjects hidden. tracker.log keeps full detail.
+    if os.environ.get("TRACKER_PUBLIC_LOG") == "1":
+        sh.setLevel(logging.WARNING)
+        sh.setFormatter(PublicFormatter())
     fh = RotatingFileHandler(os.path.join(HERE, "tracker.log"), maxBytes=1_000_000, backupCount=2)
     fh.setFormatter(fmt)
     root.handlers = [sh, fh]

@@ -2,7 +2,8 @@
 # Started every hour by a Google Apps Script trigger (GitHub's own cron schedule was unreliable for this repo),
 # or by hand with "Run workflow" in the Actions tab.
 #   secrets.TRACKER_SECRETS : base64 tar.gz of config.yaml, credentials.json, token_*.json -> unpacked into secrets/
-#   branch "state"          : the tracker's memory (state.db), one commit, overwritten after every run
+#   secrets.STATE_KEY       : passphrase that encrypts state.db on the "state" branch (the repo is public)
+#   branch "state"          : the tracker's memory (state.db.enc, encrypted), one commit, overwritten after every run
 name: tracker
 
 on:
@@ -22,6 +23,8 @@ jobs:
     env:
       TZ: Asia/Kolkata
       PYTHONWARNINGS: ignore::FutureWarning
+      TRACKER_PUBLIC_LOG: "1"   # public repo -> public logs: show only warnings/errors, names hidden
+      STATE_KEY: ${{ secrets.STATE_KEY }}
     steps:
       - uses: actions/checkout@v5
 
@@ -43,12 +46,22 @@ jobs:
           echo "$TRACKER_SECRETS" | base64 -d | tar xz -C secrets
 
       - name: Restore memory (state.db)
+        id: restore
         # Without its memory the tracker would re-add notes and duplicate calendar events,
         # so any error here stops the run. Only a missing "state" branch (first run) is allowed.
         run: |
+          if [ -z "$STATE_KEY" ]; then
+            echo "::error::Add the STATE_KEY repository secret (see documents/hosting.md)"; exit 1
+          fi
           if git ls-remote --exit-code --heads origin state >/dev/null; then
             git fetch -q origin state
-            git show origin/state:state.db > state.db
+            if git cat-file -e origin/state:state.db.enc 2>/dev/null; then
+              git show origin/state:state.db.enc > state.db.enc
+              openssl enc -d -aes-256-cbc -pbkdf2 -iter 200000 -pass env:STATE_KEY -in state.db.enc -out state.tmp
+            else
+              git show origin/state:state.db > state.tmp   # old unencrypted memory, encrypted on save
+            fi
+            mv state.tmp state.db
           else
             rc=$?
             if [ "$rc" -ne 2 ]; then echo "::error::Couldn't reach the state branch"; exit 1; fi
@@ -59,15 +72,16 @@ jobs:
         run: python -m tracker.main --once
 
       - name: Save memory (state.db)
-        if: always() && hashFiles('state.db') != ''
+        # only if the memory was restored, so a failed restore can't overwrite the saved memory
+        if: always() && steps.restore.outcome == 'success' && hashFiles('state.db') != ''
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           dir=$(mktemp -d)
-          cp state.db "$dir/"
+          openssl enc -aes-256-cbc -salt -pbkdf2 -iter 200000 -pass env:STATE_KEY -in state.db -out "$dir/state.db.enc"
           cd "$dir"
           git init -q -b state
-          git add state.db
+          git add state.db.enc
           git -c user.name=tracker-bot -c user.email=tracker-bot@users.noreply.github.com \
             commit -q -m "state $(date -Iminutes)"
           git push -fq "https://x-access-token:${GITHUB_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" state

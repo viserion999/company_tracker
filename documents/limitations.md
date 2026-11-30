@@ -1,7 +1,7 @@
 # Limitations
 
 1. **It runs once an hour, on GitHub (the laptop can be off).**
-   A Google Apps Script trigger starts the run every hour; see [hosting.md](hosting.md). Each run looks at mail from the last 2 days, so if runs stop for longer (expired GitHub token, out of free minutes), mail from before that is missed. Trigger a run with a backfill from the laptop to catch up; see "Going back to the laptop" in hosting.md for using the right memory.
+   A Google Apps Script trigger starts the run every hour; see [hosting.md](hosting.md). Each run looks at mail from the last 2 days, so if runs stop for longer (expired GitHub token, GitHub outage), mail from before that is missed. Trigger a run with a backfill from the laptop to catch up; see "Going back to the laptop" in hosting.md for using the right memory.
 
 2. **It only reads mail with the Gmail label "From IIITH MAIL"** (in the mail account).
    That label is applied by a Gmail filter to everything from `@iiit.ac.in` and its subdomains. Mail the filter doesn't label, such as a job portal's, is skipped. To include a sender, add it to that Gmail filter; the tracker needs no change. If the filter is ever deleted or broken, the tracker sees no new mail.

@@ -28,7 +28,7 @@ You don't need to start it by hand.
 | Stop it until the next boot | `systemctl --user stop placement-tracker` |
 | Start it again | `systemctl --user start placement-tracker` |
 | Turn off starting at boot | `systemctl --user disable --now placement-tracker` |
-| Turn starting at boot back on | `systemctl --user enable --now ~/Desktop/git_folders/placement-tracker/deploy/placement-tracker.service` |
+| Turn starting at boot back on | `systemctl --user enable --now ~/Desktop/git_folders/company_tracker/deploy/placement-tracker.service` |
 | Crash messages, if any | `journalctl --user -u placement-tracker -n 50` |
 
 **Run only one copy at a time.** Two copies can add duplicate notes to Notion pages. Before running it by hand (`python3 -m tracker.main` or a `--backfill`), stop the service. Start it again afterwards.
@@ -65,8 +65,8 @@ systemctl --user start placement-tracker
 
 | Account | Used for |
 |---|---|
-| the mail account | Reading the forwarded IIITH mails (read-only) |
-| the calendar account | Calendar events |
+| Mail account (the Gmail that college mail is forwarded to) | Reading the forwarded IIITH mails (read-only) |
+| Calendar account (a second Gmail) | Calendar events |
 | Notion "Companies Tracker" (under IIITH) | One row per company |
 
 **Signing in again.** Do this if you see a Google sign-in error, or after you revoke access or change your Google password:

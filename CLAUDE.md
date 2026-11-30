@@ -4,7 +4,7 @@ This project was built in a claude.ai chat on 12 Oct 2026. Read this before chan
 
 ## What it does
 A Python app, hosted on GitHub Actions (runs once an hour; see Status). It can also run on the laptop, polling every 60 s:
-Gmail (college Outlook mail forwarded to the mail account; query `label:from-iiith-mail`, the label its Gmail filter puts on all @iiit.ac.in / @*.iiit.ac.in mail, archived out of the inbox)
+Gmail (college Outlook mail forwarded to the user's mail Gmail account; query `label:from-iiith-mail`, the label its Gmail filter puts on all @iiit.ac.in / @*.iiit.ac.in mail, archived out of the inbox)
 → local keyword filter (`tracker/parser.py`, offline)
 → AI reads the mail (`tracker/ai.py`; replies are split with `parser.split_reply` so the newest message overrides quoted history; Gemini free tier, several API keys rotate on 429/invalid; or Ollama local/cloud; rule-based fallback)
 → upserts one row per company in the user's **Notion "Companies Tracker"** DB (`tracker/notion_sync.py`) and appends a dated "📩 update" section to the company page body; document attachments of placement mails (PDF/Word/PPT/Excel, not images) are uploaded into that section via Notion's file upload API (PDFs as inline previews; deduped per page by SHA-256; > `notion.max_upload_mb`, default 5, are only noted)
@@ -13,12 +13,12 @@ Gmail (college Outlook mail forwarded to the mail account; query `label:from-iii
 
 ## User decisions (keep these)
 - Free only: Gemini free tier (`gemini-3.5-flash-lite`, then `gemini-3.8-flash`), optional Ollama. No paid APIs.
-- Mail account and calendar account(s) are different Gmail accounts: mail is read from the mail account, calendar events go to the calendar account (more can be added).
+- Mail account and calendar account(s) are different Gmail accounts: mail is read from one, calendar events go to the other (more can be added). The addresses are in CLAUDE.local.md (git-ignored).
 - Notion is the source of truth; Calendar follows Notion, including manual edits.
 - Never overwrite user content: only mapped columns are written; existing select options only; page notes are append-only.
 
 ## Notion database (Companies Tracker, under page "IIITH")
-ID `(Notion DB ID)`. Columns: Company Name (title), Role, CTC, Eligibility Criteria, CGPA Criteria (text),
+ID in `secrets/config.yaml` and CLAUDE.local.md. Columns: Company Name (title), Role, CTC, Eligibility Criteria, CGPA Criteria (text),
 For Mtech (checkbox), Type (select: Internship + Full Time / Placement / Internship / Research / Apprenticeship / Full Time),
 Registration Deadline, OA Date, PPT Date, Interview Date (date), Updated Date (last edited, read-only),
 Registration Link (url, mapped as `link`, shown in calendar events), Stage (select, mapped as `stage`), Not Interested (checkbox, mapped as `skip_calendar`, only the user sets it); these three were added on 12 Oct 2026.
@@ -48,11 +48,15 @@ Never run two copies at once; a local run uses a local `state.db` that is not Gi
 ## Status
 - Everything is tested with mocked Gmail/Notion/Gemini/Calendar (including a copy of the real Notion schema).
 - 12 Oct 2026: all accounts connected (Notion token, 3 Gemini keys, Google OAuth app in production, both sign-ins done) and running for real.
-- Calendar events go to the "Placement Companies" calendar in 151 (shared with the user's friend), not 151's primary.
-- Gmail query is `label:from-iiith-mail` (a Gmail filter in 156 labels and archives all IIITH mail).
-- Hosting: live on GitHub Actions since 12 Oct 2026 (`.github/workflows/tracker.yml`, private repo
-  github.com/viserion999/company_tracker). Secrets come from the `TRACKER_SECRETS` secret (base64 tar.gz of config.yaml,
-  credentials.json, token_*.json); memory `state.db` lives on the `state` branch (one commit, force-pushed each run).
+- Calendar events go to the "Placement Companies" calendar in the calendar account (shared with the user's friend), not its primary.
+- Gmail query is `label:from-iiith-mail` (a Gmail filter in the mail account labels and archives all IIITH mail).
+- Hosting: live on GitHub Actions since 12 Oct 2026 (`.github/workflows/tracker.yml`, repo
+  github.com/viserion999/company_tracker, made **public** in Dec 2026 for unlimited free minutes). Secrets come from the `TRACKER_SECRETS` secret (base64 tar.gz of config.yaml,
+  credentials.json, token_*.json); memory lives on the `state` branch as `state.db.enc` (AES-256, passphrase in the
+  `STATE_KEY` secret and `secrets/state_key.txt`; one commit, force-pushed each run).
+- Public repo rules: never commit personal data (email addresses, Notion IDs, real mail text or links; samples must be
+  made up). Run logs are public, so the workflow sets `TRACKER_PUBLIC_LOG=1`: console shows only warnings/errors with
+  values hidden (`main.PublicFormatter`). Commits use the GitHub no-reply email.
   GitHub's cron schedule never fired for this repo, so the workflow is `workflow_dispatch` only and is started
   hourly by the user's Google Apps Script time trigger ("tracker trigger", GH_TOKEN in script properties).
   The user has no card, so no cloud VM. The user's other repos also use Actions; private-repo minutes are shared. Only one copy may run: laptop service off while Actions is on (see documents/hosting.md).

@@ -1,26 +1,33 @@
 # Hosting on GitHub Actions (free, no card)
 
 The tracker runs **once an hour on GitHub's servers**, so the laptop can be off.
-Repo: <https://github.com/viserion999/company_tracker> (private).
+Repo: <https://github.com/viserion999/company_tracker> (**public**, so Actions minutes are free and unlimited).
 
 ## How it works
 
 - **A Google Apps Script trigger starts it every hour** by pressing "Run workflow" through GitHub's API (see "The hourly trigger" below). GitHub's own cron schedule didn't run reliably for this repo, so the workflow has no `schedule:`. Each run of `.github/workflows/tracker.yml`:
   1. installs Python and the requirements;
   2. unpacks your secrets (config, Google client, sign-in tokens) from the `TRACKER_SECRETS` secret;
-  3. restores the tracker's memory (`state.db`) from the `state` branch;
+  3. restores the tracker's memory from the `state` branch (`state.db.enc`, decrypted with the `STATE_KEY` secret);
   4. runs `python -m tracker.main --once`, which checks mail and updates Notion, Calendar and Stage once;
-  5. saves `state.db` back to the `state` branch. That branch holds a single commit, overwritten after each run.
-- Cost: about 1 minute per run, roughly 720 minutes a month. The free plan for private repos includes 2,000.
+  5. encrypts `state.db` and saves it back to the `state` branch. That branch holds a single commit, overwritten after each run.
+- Cost: nothing. Public repos have unlimited free Actions minutes. (As a private repo it used up the 2,000 free minutes a month.)
+- **Public repo, so:** the code, the docs, the `state` branch and every run's log can be read by anyone.
+  - The memory on the `state` branch is encrypted (AES-256); without `STATE_KEY` it's unreadable.
+  - The workflow sets `TRACKER_PUBLIC_LOG=1`: the run log shows only warnings and errors, with company names,
+    subjects and error text replaced by `[hidden]`. To see the details, run the tracker on the laptop.
+  - Never commit personal data: email addresses, Notion IDs, real mails or their links (samples must be made up).
+    Private notes go in `CLAUDE.local.md` (git-ignored).
 - Secrets are never in the code. Everything in `secrets/` (except the template `config.example.yaml`) and `state.db` are in `.gitignore`. On GitHub the secret is unpacked into `secrets/` at the start of each run.
 
 ## One-time setup
 
-1. **Add the secret.**
-   - In the repo, open **Settings → Secrets and variables → Actions → New repository secret**.
-   - Name: `TRACKER_SECRETS`
-   - Value: the whole content of `secrets/github_secret.txt`. It's one long line; copy all of it.
-   - After saving it, delete the local file: `rm secrets/github_secret.txt`
+1. **Add the secrets.** In the repo, open **Settings → Secrets and variables → Actions → New repository secret**.
+   - Name `TRACKER_SECRETS`, value: the whole content of `secrets/github_secret.txt`. It's one long line; copy all of it.
+     After saving it, delete the local file: `rm secrets/github_secret.txt`
+   - Name `STATE_KEY`, value: the content of `secrets/state_key.txt` (made with `openssl rand -base64 32`).
+     Keep that file: without it the saved memory can't be read. If it's lost, make a new key; the next run then
+     starts with empty memory (copy a decrypted `state.db` to the `state` branch first to avoid duplicates).
 2. **Push the code and the memory** from the project folder:
    ```
    git push -u origin main state
@@ -57,11 +64,12 @@ GitHub emails you when a run fails. Google emails you if the Apps Script trigger
 ## Going back to the laptop
 
 1. Delete the Apps Script trigger (see "Pause it" above).
-2. Copy the latest memory to the laptop, so nothing is processed twice:
+2. Copy the latest memory to the laptop and decrypt it, so nothing is processed twice:
    ```
-   git fetch origin state && git show origin/state:state.db > state.db
+   git fetch origin state && git show origin/state:state.db.enc \
+     | STATE_KEY=$(cat secrets/state_key.txt) openssl enc -d -aes-256-cbc -pbkdf2 -iter 200000 -pass env:STATE_KEY > state.db
    ```
-3. Turn the laptop service back on: `systemctl --user enable --now ~/Desktop/git_folders/placement-tracker/deploy/placement-tracker.service`
+3. Turn the laptop service back on: `systemctl --user enable --now ~/Desktop/git_folders/company_tracker/deploy/placement-tracker.service`
 
 ## The hourly trigger (Google Apps Script)
 
@@ -78,7 +86,7 @@ A small Apps Script project, **"tracker trigger"** at script.google.com, calls G
 - the URL above, method **POST**, body `{"ref":"main"}`;
 - headers `Authorization: Bearer <token>`, `Accept: application/vnd.github+json`, `X-GitHub-Api-Version: 2022-11-28` and `User-Agent: cron-job.org`.
 
-Use only one trigger at a time. Each run counts as about 1 of the 2,000 free GitHub minutes a month, which are shared with your other private repos.
+Use only one trigger at a time. Two triggers would start two runs each hour (the concurrency setting queues them, but it is wasted work).
 
 ## Limitations of hourly runs
 
